@@ -1,0 +1,16 @@
+FROM node:24-alpine AS build
+ENV PNPM_HOME="/pnpm"
+ENV PATH="$PNPM_HOME:$PATH"
+WORKDIR /app
+COPY . /app
+RUN corepack enable
+RUN pnpm install --frozen-lockfile
+ARG WEB_DEFAULT_API
+ARG WEB_HOST
+ARG WEB_PLAUSIBLE_HOST
+RUN pnpm --filter @imput/cobalt-web build
+
+FROM caddy:2-alpine
+COPY --from=build /app/web/build /srv
+RUN printf ':{$PORT:8080} {\n\troot * /srv\n\ttry_files {path} {path}.html /404.html\n\tfile_server\n}\n' > /etc/caddy/Caddyfile
+CMD ["caddy", "run", "--config", "/etc/caddy/Caddyfile", "--adapter", "caddyfile"]
