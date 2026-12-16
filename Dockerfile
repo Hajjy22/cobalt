@@ -36,6 +36,8 @@ COPY --from=build --chown=node:node /app/.git /app/.git
 COPY start-cobalt.sh /usr/local/bin/start-cobalt.sh
 RUN sed -i 's/\r$//' /usr/local/bin/start-cobalt.sh && chmod 755 /usr/local/bin/start-cobalt.sh
 
+RUN mkdir -p /app/data && chown -R node:node /app/data && chmod -R u+rwX,go+rX /app/data
+
 USER node
 
 EXPOSE 9000

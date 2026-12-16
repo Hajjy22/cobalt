@@ -16,12 +16,18 @@ export class FileWatcher extends EventEmitter {
             return;
 
         this.#hasWatcher = true;
-        const watcher = fs.watch(this.#path);
-        for await (const _ of watcher) {
-            if (new Date() - this.#lastChange > 50) {
-                this.emit('file-updated');
-                this.#lastChange = new Date().getTime();
+        try {
+            const watcher = fs.watch(this.#path);
+            for await (const _ of watcher) {
+                if (new Date() - this.#lastChange > 50) {
+                    this.emit('file-updated');
+                    this.#lastChange = new Date().getTime();
+                }
             }
+        } catch (e) {
+            // don't crash the process if the file can't be watched (e.g. EACCES)
+            console.error(`[file-watcher] can't watch ${this.#path}: ${e.message}`);
+            this.#hasWatcher = false;
         }
     }
 
