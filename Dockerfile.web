@@ -5,9 +5,15 @@ WORKDIR /app
 COPY . /app
 RUN corepack enable
 RUN pnpm install --frozen-lockfile
+ARG RAILWAY_GIT_COMMIT_SHA=0000000000000000000000000000000000000000
 ARG WEB_DEFAULT_API
 ARG WEB_HOST
 ARG WEB_PLAUSIBLE_HOST
+# version-info reads git metadata, but .git is not in Railway's build context
+RUN mkdir -p /app/.git/logs \
+    && printf 'ref: refs/heads/main\n' > /app/.git/HEAD \
+    && printf "0000000000000000000000000000000000000000 ${RAILWAY_GIT_COMMIT_SHA} Railway <railway@local> 0 +0000\tbuild\n" > /app/.git/logs/HEAD \
+    && printf '[remote "origin"]\n\turl = https://github.com/Hajjy22/cobalt.git\n' > /app/.git/config
 RUN pnpm --filter @imput/cobalt-web build
 
 FROM caddy:2-alpine
